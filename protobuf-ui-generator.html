@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Protobuf UI Generator</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            --bg: #0f172a;
+            --surface: #111827;
+            --surface-bright: #1f2937;
+            --text: #e2e8f0;
+            --muted: #94a3b8;
+            --accent: #38bdf8;
+            --accent-strong: #0ea5e9;
+            --success: #22c55e;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --border: rgba(148, 163, 184, 0.15);
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: linear-gradient(180deg, #020617 0%, #111827 100%);
+            color: var(--text);
+        }
+
+        header {
+            padding: 2rem 1.5rem 0.5rem;
+            text-align: center;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: clamp(2rem, 3vw, 3rem);
+        }
+
+        header p {
+            margin: 0.75rem auto 0;
+            max-width: 760px;
+            color: var(--muted);
+            line-height: 1.7;
+        }
+
+        .container {
+            display: grid;
+            gap: 1.5rem;
+            padding: 0 1.5rem 3rem;
+            max-width: 1300px;
+            margin: 0 auto;
+        }
+
+        .panel {
+            background: rgba(15, 23, 42, 0.95);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 1.5rem;
+            box-shadow: 0 24px 70px rgba(15, 23, 42, 0.35);
+        }
+
+        .grid-2 {
+            display: grid;
+            gap: 1.5rem;
+            grid-template-columns: 1fr 2.5fr;
+        }
+
+        .grid-files {
+            display: grid;
+            gap: 1.25rem;
+            grid-template-columns: 1fr;
+            max-width: 350px;
+            align-content: start;
+        }
+
+        .grid-files-input {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .grid-files-buttons {
+            display: grid;
+            gap: 0.5rem;
+            grid-template-columns: 1fr;
+        }
+
+        .grid-files button {
+            padding: 0.5rem 0.8rem;
+            font-size: 0.85rem;
+            width: 100%;
+        }
+
+        .grid-files .file-upload {
+            padding: 0.5rem 0.8rem;
+            font-size: 0.85rem;
+        }
+
+        .steps {
+            display: grid;
+            gap: 1rem;
+        }
+
+        .step {
+            border: 1px solid rgba(148, 163, 184, .14);
+            border-radius: 18px;
+            padding: 1rem 1.25rem;
+            background: #111827;
+        }
+
+        .step strong {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: var(--text);
+        }
+
+        .step small {
+            display: block;
+            color: var(--muted);
+        }
+
+        .button-row {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 0.75rem;
+            margin: 0;
+        }
+
+        button, .file-upload {
+            border: none;
+            border-radius: 999px;
+            padding: 0.95rem 1.25rem;
+            cursor: pointer;
+            font-weight: 600;
+            transition: transform .16s ease, background .16s ease, box-shadow .16s ease;
+        }
+
+        button:hover, .file-upload:hover {
+            transform: translateY(-1px);
+        }
+
+        button:active, .file-upload:active {
+            transform: translateY(0);
+        }
+
+        .primary {
+            background: linear-gradient(135deg, #38bdf8, #0ea5e9);
+            color: #072554;
+            box-shadow: 0 18px 30px rgba(14, 165, 233, .14);
+        }
+
+        .secondary {
+            background: rgba(148, 163, 184, .12);
+            color: var(--text);
+        }
+
+        .danger {
+            background: rgba(239, 68, 68, .12);
+            color: #fee2e2;
+        }
+
+        .success {
+            background: rgba(34, 197, 94, .16);
+            color: #d1fae5;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-size: 0.95rem;
+            color: var(--muted);
+        }
+
+        input, select, textarea {
+            width: 100%;
+            border: 1px solid rgba(148, 163, 184, .16);
+            border-radius: 16px;
+            background: #0f172a;
+            color: var(--text);
+            padding: 0.92rem 1rem;
+            font: inherit;
+            outline: none;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            border-color: rgba(56, 189, 248, .45);
+            box-shadow: 0 0 0 3px rgba(56, 189, 248, .12);
+        }
+
+        .field-grid {
+            display: grid;
+            gap: 1rem;
+        }
+
+        .field-grid.columns-3 {
+            grid-template-columns: 1fr 1fr 1fr;
+        }
+
+        .field-grid.columns-4 {
+            grid-template-columns: 1fr 1fr 1fr minmax(120px, 1fr);
+        }
+
+        .message-card {
+            background: #111827;
+            border: 1px solid rgba(148, 163, 184, .1);
+            border-radius: 20px;
+            padding: 1rem;
+        }
+
+        .message-card header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+            margin-bottom: 1rem;
+        }
+
+        .message-card header h3 {
+            margin: 0;
+            font-size: 1rem;
+        }
+
+        .message-card header button {
+            padding: 0.65rem 0.9rem;
+        }
+
+        .message-actions {
+            display: flex;
+            gap: 0.75rem;
+            justify-content: flex-end;
+            flex-wrap: wrap;
+            margin-top: 1rem;
+        }
+
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .table th, .table td {
+            padding: 0.8rem 0.75rem;
+            border-bottom: 1px solid rgba(148, 163, 184, .12);
+            vertical-align: middle;
+            font-size: 0.95rem;
+        }
+
+        .table th {
+            text-align: left;
+            color: var(--muted);
+            font-weight: 600;
+        }
+
+        .table td input, .table td select {
+            margin: 0;
+        }
+
+        .table td .inline-button {
+            min-width: unset;
+        }
+
+        .help-box {
+            margin-top: 1rem;
+            border: 1px solid rgba(56, 189, 248, .18);
+            background: rgba(56, 189, 248, .08);
+            border-radius: 18px;
+            padding: 1rem;
+            color: #bae6fd;
+        }
+
+        pre {
+            margin: 0;
+            padding: 1rem;
+            overflow-x: auto;
+            background: #020617;
+            border-radius: 20px;
+            min-height: 280px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+            font-size: 0.92rem;
+            line-height: 1.55;
+            border: 1px solid rgba(148, 163, 184, .12);
+        }
+
+        .editor-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            margin: 1rem 0;
+        }
+
+        .file-upload {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .toast {
+            position: fixed;
+            left: 50%;
+            transform: translateX(-50%);
+            bottom: 1.5rem;
+            z-index: 999;
+            padding: 1rem 1.3rem;
+            border-radius: 16px;
+            background: rgba(15, 23, 42, 0.98);
+            border: 1px solid rgba(56, 189, 248, .18);
+            color: var(--text);
+            display: none;
+            box-shadow: 0 22px 40px rgba(15, 23, 42, 0.42);
+        }
+
+        .toast.show {
+            display: block;
+            animation: fadeIn 0.2s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateX(-50%) translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(-50%) translateY(0);
+            }
+        }
+
+        @media (max-width: 1000px) {
+            .grid-2 {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <h1>Protobuf UI Generator</h1>
+        <p>Build, edit and download Google Protobuf files without memorizing the syntax. Upload an existing <code>.proto</code> file, modify your schema, and export a clean generated version.</p>
+    </header>
+
+    <div class="container">
+        <section class="panel steps">
+            <div class="step">
+                <strong>Step 1: Set your schema basics</strong>
+                <small>Choose the Protobuf syntax and package name. These values will apply to every generated
+                    file.</small>
+            </div>
+            <div class="step">
+                <strong>Step 2: Create enums, messages and fields</strong>
+                <small>Add enums with values, then messages with fields. Each field has a type, label, and unique
+                    field number.</small>
+            </div>
+            <div class="step">
+                <strong>Step 3: Preview and download</strong>
+                <small>Review the generated <code>.proto</code> output, or upload your existing file to edit it
+                    directly. Download when ready.</small>
+            </div>
+            <div class="help-box">
+                <strong>Tip:</strong> If you upload an existing protobuf, the editor will parse the main syntax, package
+                and message structure. You can keep editing the generated schema or use the raw editor to refine
+                advanced sections.
+            </div>
+        </section>
+
+        <section class="panel grid-2">
+            <div class="grid-files">
+                <div class="grid-files-input">
+                    <label for="filenameInput">Filename</label>
+                    <input id="filenameInput" type="text" placeholder="schema.proto" value="schema.proto" />
+                </div>
+                <div class="grid-files-buttons">
+                    <button class="success" id="downloadProtoBtn">Download .proto</button>
+                    <button class="secondary" id="downloadEditorBtn">Download text</button>
+                    <label class="file-upload secondary" for="protoUpload">📁 Upload .proto</label>
+                    <input id="protoUpload" type="file" accept=".proto" style="display:none;" />
+                </div>
+            </div>
+
+            <div>
+                <div class="field-grid columns-3">
+                    <div>
+                        <label for="syntaxSelect">Syntax</label>
+                        <select id="syntaxSelect">
+                            <option value="proto3">proto3</option>
+                            <option value="proto2">proto2</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="packageInput">Package name</label>
+                        <input id="packageInput" type="text" placeholder="example.myapp" />
+                    </div>
+                    <div>
+                        <label for="importInput">Imports (comma-separated)</label>
+                        <input id="importInput" type="text" placeholder="google/protobuf/timestamp.proto" />
+                    </div>
+                </div>
+
+                <div id="messagesContainer"></div>
+
+                <div class="editor-actions">
+                    <button class="primary" id="refreshBtn">Refresh preview</button>
+                    <button class="secondary" id="resetBtn">Reset builder</button>
+                    <button class="primary" id="addEnumBtn">Add enum</button>
+                    <button class="primary" id="addMessageBtn">Add message</button>
+                </div>
+
+                <label for="rawEditor">Generated proto preview / raw editor</label>
+                <textarea id="rawEditor" rows="16" spellcheck="false"></textarea>
+
+                <div class="help-box" style="margin-top: 1rem;">
+                    <strong>Editor note:</strong> You can change the generated schema directly here. If you edit the raw
+                    text and then press <em>Refresh preview</em>, the builder will try to re-import the same structure.
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        const state = {
+            syntax: 'proto3',
+            package: '',
+            imports: [],
+            enums: [],
+            messages: []
+        };
+
+        const commonTypes = ['double', 'float', 'int32', 'int64', 'uint32', 'uint64', 'sint32', 'sint64', 'fixed32', 'fixed64', 'sfixed32', 'sfixed64', 'bool', 'string', 'bytes', 'google.protobuf.Timestamp', 'google.protobuf.Duration', 'google.protobuf.Any', 'google.protobuf.Empty', 'google.protobuf.Struct', 'google.protobuf.Value', 'google.protobuf.ListValue', 'google.protobuf.StringValue', 'google.protobuf.BytesValue', 'google.protobuf.Int32Value', 'google.protobuf.Int64Value', 'google.protobuf.UInt32Value', 'google.protobuf.UInt64Value', 'google.protobuf.FloatValue', 'google.protobuf.DoubleValue', 'google.protobuf.BoolValue', 'google.protobuf.FieldMask', 'google.protobuf.Wrappers'];
+        const fieldLabels = ['optional', 'repeated'];
+
+        const elements = {
+            syntaxSelect: document.getElementById('syntaxSelect'),
+            packageInput: document.getElementById('packageInput'),
+            filenameInput: document.getElementById('filenameInput'),
+            importInput: document.getElementById('importInput'),
+            messagesContainer: document.getElementById('messagesContainer'),
+            rawEditor: document.getElementById('rawEditor'),
+            addMessageBtn: document.getElementById('addMessageBtn'),
+            addEnumBtn: document.getElementById('addEnumBtn'),
+            downloadProtoBtn: document.getElementById('downloadProtoBtn'),
+            downloadEditorBtn: document.getElementById('downloadEditorBtn'),
+            refreshBtn: document.getElementById('refreshBtn'),
+            resetBtn: document.getElementById('resetBtn'),
+            protoUpload: document.getElementById('protoUpload'),
+            toast: document.getElementById('toast')
+        };
+
+        function showToast(message) {
+            elements.toast.textContent = message;
+            elements.toast.classList.add('show');
+            clearTimeout(window.toastTimeout);
+            window.toastTimeout = setTimeout(() => elements.toast.classList.remove('show'), 2800);
+        }
+
+        function createMessage(name = 'MyMessage') {
+            return {
+                id: crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2),
+                name,
+                fields: [createField(1)]
+            };
+        }
+
+        function createField(number) {
+            return {
+                id: crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2),
+                label: 'optional',
+                type: 'string',
+                name: 'field_' + number,
+                number: number
+            };
+        }
+
+        function createEnum(name = 'MyEnum') {
+            return {
+                id: crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2),
+                name,
+                values: [createEnumValue(0, 'UNSPECIFIED')]
+            };
+        }
+
+        function createEnumValue(number = 0, valueName = 'VALUE') {
+            return {
+                id: crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2),
+                name: valueName,
+                number: number
+            };
+        }
+
+        function getAvailableCustomTypes() {
+            const types = [];
+            state.enums.forEach(e => types.push(e.name));
+            state.messages.forEach(m => types.push(m.name));
+            return types;
+        }
+
+        function renderBuilder() {
+            elements.messagesContainer.innerHTML = '';
+
+            // Render enums first
+            state.enums.forEach((enumObj, enumIndex) => {
+                const card = document.createElement('div');
+                card.className = 'message-card';
+                card.innerHTML = `
+          <header>
+            <div>
+              <h3>Enum: <input class="enum-name" value="${enumObj.name}" /></h3>
+              <small>Enum ${enumIndex + 1} of ${state.enums.length}</small>
+            </div>
+            <button class="danger remove-enum">Remove</button>
+          </header>
+          <table class="table">
+            <thead>
+              <tr><th style="width:60%">Name</th><th style="width:20%">Number</th><th style="width:96px"></th></tr>
+            </thead>
+            <tbody>${enumObj.values.map(val => `
+              <tr data-enum-value-id="${val.id}">
+                <td><input class="enum-value-name" value="${val.name}" /></td>
+                <td><input class="enum-value-number" type="number" value="${val.number}" /></td>
+                <td><button class="secondary remove-enum-value">Remove</button></td>
+              </tr>
+            `).join('')}
+            </tbody>
+          </table>
+          <div class="message-actions">
+            <button class="primary add-enum-value">Add value</button>
+          </div>
+        `;
+                elements.messagesContainer.appendChild(card);
+
+                card.querySelector('.enum-name').addEventListener('input', e => {
+                    enumObj.name = normalizeIdentifier(e.target.value, true) || 'MyEnum';
+                    e.target.value = enumObj.name;
+                    updateProto();
+                });
+                card.querySelector('.remove-enum').addEventListener('click', () => {
+                    state.enums = state.enums.filter(e => e.id !== enumObj.id);
+                    renderBuilder();
+                    updateProto();
+                });
+
+                card.querySelectorAll('.add-enum-value').forEach(btn => btn.addEventListener('click', () => {
+                    const nextNumber = enumObj.values.reduce((max, val) => Math.max(max, Number(val.number) || 0), 0) + 1;
+                    enumObj.values.push(createEnumValue(nextNumber, 'VALUE_' + nextNumber));
+                    renderBuilder();
+                    updateProto();
+                }));
+
+                card.querySelectorAll('.remove-enum-value').forEach(btn => btn.addEventListener('click', event => {
+                    const row = event.target.closest('tr');
+                    const valueId = row.dataset.enumValueId;
+                    enumObj.values = enumObj.values.filter(v => v.id !== valueId);
+                    renderBuilder();
+                    updateProto();
+                }));
+
+                card.querySelectorAll('input.enum-value-name').forEach(input => input.addEventListener('input', e => {
+                    const row = e.target.closest('tr');
+                    const val = enumObj.values.find(v => v.id === row.dataset.enumValueId);
+                    val.name = normalizeIdentifier(e.target.value, true).toUpperCase() || 'VALUE';
+                    e.target.value = val.name;
+                    updateProto();
+                }));
+
+                card.querySelectorAll('input.enum-value-number').forEach(input => input.addEventListener('input', e => {
+                    const row = e.target.closest('tr');
+                    const val = enumObj.values.find(v => v.id === row.dataset.enumValueId);
+                    val.number = Number(e.target.value) || 0;
+                    updateProto();
+                }));
+            });
+
+            // Render messages
+            state.messages.forEach((message, msgIndex) => {
+                const card = document.createElement('div');
+                card.className = 'message-card';
+                const customTypes = [...commonTypes, ...getAvailableCustomTypes()];
+                card.innerHTML = `
+          <header>
+            <div>
+              <h3>Message: <input class="message-name" value="${message.name}" /></h3>
+              <small>Message ${msgIndex + 1} of ${state.messages.length}</small>
+            </div>
+            <button class="danger remove-message">Remove</button>
+          </header>
+          <div class="field-grid columns-4" style="margin-bottom:1rem;">
+            <div><label>Field label</label></div>
+            <div><label>Type</label></div>
+            <div><label>Name</label></div>
+            <div><label>Number</label></div>
+          </div>
+          <table class="table">
+            <thead>
+              <tr><th style="width:18%">Label</th><th style="width:24%">Type</th><th>Name</th><th style="width:16%">#</th><th style="width:96px"></th></tr>
+            </thead>
+            <tbody>${message.fields.map(field => `
+              <tr data-field-id="${field.id}">
+                <td><select class="field-label">${fieldLabels.map(label => `<option value="${label}" ${field.label === label ? 'selected' : ''}>${label}</option>`).join('')}</select></td>
+                <td><input class="field-type" list="type-list-${msgIndex}" value="${field.type}" /></td>
+                <td><input class="field-name" value="${field.name}" /></td>
+                <td><input class="field-number" type="number" min="1" value="${field.number}" /></td>
+                <td><button class="secondary remove-field">Remove</button></td>
+              </tr>
+            `).join('')}</tbody>
+          </table>
+          <div class="message-actions">
+            <button class="primary add-field">Add field</button>
+          </div>
+        `;
+                card.insertAdjacentHTML('beforeend', `<datalist id="type-list-${msgIndex}">${customTypes.map(type => `<option value="${type}">`).join('')}</datalist>`);
+                elements.messagesContainer.appendChild(card);
+
+                card.querySelector('.message-name').addEventListener('input', e => {
+                    message.name = normalizeIdentifier(e.target.value, true) || 'MyMessage';
+                    e.target.value = message.name;
+                    updateProto();
+                });
+                card.querySelector('.remove-message').addEventListener('click', () => {
+                    state.messages = state.messages.filter(m => m.id !== message.id);
+                    renderBuilder();
+                    updateProto();
+                });
+
+                card.querySelectorAll('.add-field').forEach(btn => btn.addEventListener('click', () => {
+                    const nextNumber = message.fields.reduce((max, field) => Math.max(max, Number(field.number) || 0), 0) + 1;
+                    message.fields.push(createField(nextNumber));
+                    renderBuilder();
+                    updateProto();
+                }));
+
+                card.querySelectorAll('.remove-field').forEach(btn => btn.addEventListener('click', event => {
+                    const row = event.target.closest('tr');
+                    const fieldId = row.dataset.fieldId;
+                    message.fields = message.fields.filter(f => f.id !== fieldId);
+                    renderBuilder();
+                    updateProto();
+                }));
+
+                card.querySelectorAll('select.field-label').forEach(select => select.addEventListener('change', e => {
+                    const row = e.target.closest('tr');
+                    const field = message.fields.find(f => f.id === row.dataset.fieldId);
+                    field.label = e.target.value;
+                    updateProto();
+                }));
+                card.querySelectorAll('input.field-type').forEach(input => input.addEventListener('input', e => {
+                    const row = e.target.closest('tr');
+                    const field = message.fields.find(f => f.id === row.dataset.fieldId);
+                    field.type = input.value.trim() || 'string';
+                    updateProto();
+                }));
+                card.querySelectorAll('input.field-name').forEach(input => input.addEventListener('input', e => {
+                    const row = e.target.closest('tr');
+                    const field = message.fields.find(f => f.id === row.dataset.fieldId);
+                    field.name = normalizeIdentifier(e.target.value, false) || 'field_' + field.number;
+                    e.target.value = field.name;
+                    updateProto();
+                }));
+                card.querySelectorAll('input.field-number').forEach(input => input.addEventListener('input', e => {
+                    const row = e.target.closest('tr');
+                    const field = message.fields.find(f => f.id === row.dataset.fieldId);
+                    field.number = Number(e.target.value) || 1;
+                    updateProto();
+                }));
+            });
+        }
+
+        function normalizeIdentifier(value, isMessage = false) {
+            const cleaned = value.trim().replace(/[\s\-\/\\]+/g, '_').replace(/[^a-zA-Z0-9_\.]/g, '');
+            if (!cleaned) return '';
+            const parts = cleaned.split('.').map(part => part.replace(/^[0-9]+/, ''));
+            if (isMessage) {
+                return parts.map(p => p.charAt(0).toUpperCase() + p.slice(1)).join('_');
+            }
+            return parts.join('.');
+        }
+
+        function updateProto() {
+            state.syntax = elements.syntaxSelect.value;
+            state.package = elements.packageInput.value.trim();
+            state.imports = elements.importInput.value.split(',').map(i => i.trim()).filter(Boolean);
+            const canonical = canonicalizeState(state);
+            elements.rawEditor.value = buildProtoText(canonical);
+        }
+
+        function canonicalizeState(schema) {
+            return {
+                syntax: schema.syntax,
+                package: schema.package,
+                imports: [...new Set(schema.imports)].filter(Boolean),
+                enums: schema.enums.map(enumObj => ({
+                    ...enumObj,
+                    name: normalizeIdentifier(enumObj.name, true) || 'MyEnum',
+                    values: enumObj.values
+                        .filter(val => val.name && val.number !== undefined)
+                        .map(val => ({
+                            ...val,
+                            name: normalizeIdentifier(val.name, true).toUpperCase() || 'VALUE',
+                            number: Number(val.number) || 0
+                        }))
+                        .sort((a, b) => a.number - b.number)
+                })),
+                messages: schema.messages.map(message => ({
+                    ...message,
+                    name: normalizeIdentifier(message.name, true) || 'MyMessage',
+                    fields: message.fields
+                        .filter(field => field.name && field.type)
+                        .map(field => ({
+                            ...field,
+                            name: normalizeIdentifier(field.name, false) || 'field_' + field.number,
+                            type: field.type || 'string',
+                            label: schema.syntax === 'proto3' && field.label === 'optional' ? '' : field.label,
+                            number: Number(field.number) || 1
+                        }))
+                        .sort((a, b) => a.number - b.number)
+                }))
+            };
+        }
+
+        function buildProtoText(schema) {
+            const lines = [];
+            lines.push(`syntax = "${schema.syntax}";`);
+            if (schema.package) lines.push(`package ${schema.package};`);
+            if (schema.imports.length) lines.push(...schema.imports.map(path => `import "${path}";`));
+            lines.push('');
+            schema.enums.forEach(enumObj => {
+                lines.push(`enum ${enumObj.name} {`);
+                enumObj.values.forEach(val => {
+                    lines.push(`  ${val.name} = ${val.number};`);
+                });
+                lines.push('}');
+                lines.push('');
+            });
+            schema.messages.forEach(message => {
+                lines.push(`message ${message.name} {`);
+                message.fields.forEach(field => {
+                    const label = field.label && field.label !== 'optional' ? field.label + ' ' : (schema.syntax === 'proto2' && field.label ? field.label + ' ' : '');
+                    lines.push(`  ${label}${field.type} ${field.name} = ${field.number};`);
+                });
+                lines.push('}');
+                lines.push('');
+            });
+            return lines.join('\n').trim() + '\n';
+        }
+
+        function parseProto(text) {
+            const result = {
+                syntax: 'proto3',
+                package: '',
+                imports: [],
+                enums: [],
+                messages: []
+            };
+            const cleaned = text.replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
+            const syntaxMatch = cleaned.match(/syntax\s*=\s*['\"](proto2|proto3)['\"]/i);
+            if (syntaxMatch) result.syntax = syntaxMatch[1].toLowerCase();
+            const packageMatch = cleaned.match(/package\s+([a-zA-Z0-9_.]+)\s*;/);
+            if (packageMatch) result.package = packageMatch[1];
+            result.imports = Array.from(cleaned.matchAll(/import\s+['\"]([^'\"]+)['\"]\s*;/g)).map(match => match[1]);
+
+            // Parse enums
+            const enumRegex = /enum\s+(\w+)\s*\{/g;
+            let enumMatch;
+            while ((enumMatch = enumRegex.exec(cleaned)) !== null) {
+                const name = enumMatch[1];
+                const startIndex = enumMatch.index + enumMatch[0].length;
+                let braceCount = 1;
+                let pos = startIndex;
+                while (pos < cleaned.length && braceCount > 0) {
+                    if (cleaned[pos] === '{') braceCount += 1;
+                    if (cleaned[pos] === '}') braceCount -= 1;
+                    pos += 1;
+                }
+                const body = cleaned.slice(startIndex, pos - 1);
+                const values = Array.from(body.matchAll(/([A-Z_]+)\s*=\s*([0-9]+);/g)).map(match => ({
+                    id: crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2),
+                    name: match[1],
+                    number: Number(match[2])
+                }));
+                result.enums.push({
+                    id: crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2),
+                    name,
+                    values: values.length ? values : [createEnumValue(0, 'UNSPECIFIED')]
+                });
+            }
+
+            // Parse messages
+            const messageRegex = /message\s+(\w+)\s*\{/g;
+            let messageMatch;
+            while ((messageMatch = messageRegex.exec(cleaned)) !== null) {
+                const name = messageMatch[1];
+                const startIndex = messageMatch.index + messageMatch[0].length;
+                let braceCount = 1;
+                let pos = startIndex;
+                while (pos < cleaned.length && braceCount > 0) {
+                    if (cleaned[pos] === '{') braceCount += 1;
+                    if (cleaned[pos] === '}') braceCount -= 1;
+                    pos += 1;
+                }
+                const body = cleaned.slice(startIndex, pos - 1);
+                const fields = Array.from(body.matchAll(/(?:optional|repeated|required)?\s*([a-zA-Z0-9_\.]+)\s+([a-zA-Z0-9_]+)\s*=\s*([0-9]+);/g)).map(match => ({
+                    id: crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2),
+                    label: match[0].trim().startsWith('repeated') ? 'repeated' : (result.syntax === 'proto2' && match[0].trim().startsWith('optional') ? 'optional' : 'optional'),
+                    type: match[1],
+                    name: match[2],
+                    number: Number(match[3])
+                }));
+                result.messages.push({
+                    id: crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2),
+                    name,
+                    fields: fields.length ? fields : [createField(1)]
+                });
+            }
+            if (result.messages.length === 0) {
+                result.messages.push(createMessage('MyMessage'));
+            }
+            return result;
+        }
+
+        function downloadText(filename, text) {
+            const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+        }
+
+        elements.addMessageBtn.addEventListener('click', () => {
+            state.messages.push(createMessage(`Message${state.messages.length + 1}`));
+            renderBuilder();
+            updateProto();
+            showToast('New message added.');
+        });
+
+        elements.addEnumBtn.addEventListener('click', () => {
+            state.enums.push(createEnum(`Enum${state.enums.length + 1}`));
+            renderBuilder();
+            updateProto();
+            showToast('New enum added.');
+        });
+
+        // Validate listeners are attached
+        if (!elements.addMessageBtn || !elements.addEnumBtn) {
+            console.error('Buttons not found! Check HTML IDs.');
+        }
+
+        elements.refreshBtn.addEventListener('click', () => {
+            try {
+                const parsed = parseProto(elements.rawEditor.value);
+                state.syntax = parsed.syntax;
+                state.package = parsed.package;
+                state.imports = parsed.imports;
+                state.enums = parsed.enums;
+                state.messages = parsed.messages;
+                elements.syntaxSelect.value = state.syntax;
+                elements.packageInput.value = state.package;
+                elements.importInput.value = state.imports.join(', ');
+                renderBuilder();
+                updateProto();
+                showToast('Preview refreshed from editor.');
+            } catch (error) {
+                showToast('Unable to parse raw editor content. Changes are still in the editor.');
+            }
+        });
+
+        elements.resetBtn.addEventListener('click', () => {
+            state.syntax = 'proto3';
+            state.package = '';
+            state.imports = [];
+            state.enums = [];
+            state.messages = [createMessage('MyMessage')];
+            elements.syntaxSelect.value = 'proto3';
+            elements.packageInput.value = '';
+            elements.importInput.value = '';
+            renderBuilder();
+            updateProto();
+            showToast('Builder reset to a clean schema.');
+        });
+
+        elements.downloadProtoBtn.addEventListener('click', () => {
+            const text = elements.rawEditor.value;
+            if (!text.trim()) {
+                showToast('Nothing to download yet. Generate your schema first.');
+                return;
+            }
+            downloadText(elements.filenameInput.value || 'schema.proto', text);
+            showToast(`Downloaded ${elements.filenameInput.value || 'schema.proto'}`);
+        });
+
+        elements.downloadEditorBtn.addEventListener('click', () => {
+            const text = elements.rawEditor.value;
+            if (!text.trim()) {
+                showToast('Editor is empty. Build or upload a schema first.');
+                return;
+            }
+            downloadText(elements.filenameInput.value || 'schema.proto', text);
+            showToast(`Downloaded editor content as ${elements.filenameInput.value || 'schema.proto'}`);
+        });
+
+        elements.syntaxSelect.addEventListener('change', () => {
+            state.syntax = elements.syntaxSelect.value;
+            updateProto();
+        });
+        elements.packageInput.addEventListener('input', () => {
+            state.package = elements.packageInput.value;
+            updateProto();
+        });
+        elements.importInput.addEventListener('input', () => {
+            updateProto();
+        });
+
+        elements.protoUpload.addEventListener('change', event => {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                const text = reader.result;
+                elements.rawEditor.value = text;
+                try {
+                    const parsed = parseProto(text);
+                    state.syntax = parsed.syntax;
+                    state.package = parsed.package;
+                    state.imports = parsed.imports;
+                    state.enums = parsed.enums;
+                    state.messages = parsed.messages;
+                    elements.syntaxSelect.value = state.syntax;
+                    elements.packageInput.value = state.package;
+                    elements.importInput.value = state.imports.join(', ');
+                    renderBuilder();
+                    updateProto();
+                    showToast(`Loaded ${file.name}. You can now edit it.`);
+                } catch (error) {
+                    showToast(`Loaded ${file.name}, but structure parse was incomplete.`);
+                }
+            };
+            reader.readAsText(file);
+        });
+
+        state.enums = [];
+        state.messages = [createMessage('MyMessage')];
+        renderBuilder();
+        updateProto();
+    </script>
+</body>
+
+</html>

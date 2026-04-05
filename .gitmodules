@@ -1,0 +1,6 @@
+[submodule "protobuf"]
+	path = protobuf
+	url = https://github.com/protocolbuffers/protobuf/
+[submodule "nanopb"]
+	path = nanopb
+	url = https://github.com/nanopb/nanopb
